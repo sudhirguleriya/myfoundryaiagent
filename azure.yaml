@@ -17,7 +17,7 @@ services:
             resources:
                 cpu: "0.5"
                 memory: 1Gi
-        description: A basic Agent Framework agent hosted by Foundry.
+        description: Minjo resolves refund dispute cases with a decision tree and MCP evidence tools.
         env:
             AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
             CASE_MCP_URL: ${CASE_MCP_URL}
@@ -33,10 +33,10 @@ services:
                 - Azure AI AgentServer
                 - Responses Protocol
                 - Streaming
-        name: agent-framework-agent-basic-responses
-        policies:
-            - type: rai_policy
-              raiPolicyName: /subscriptions/b50c7a02-d7aa-4899-b039-adb60d811948/resourceGroups/rg-myfoundryaiagent-dev/providers/Microsoft.CognitiveServices/accounts/cog-sjwikaf6rlafm/raiPolicies/minjo-guardrail
+        name: minjo
+        # Guardrail: minjo-guardrail is attached to the gpt-5.4-mini model deployment, not here.
+        # An agent-level `policies: - type: rai_policy` block made Foundry block every reply
+        # (content_filter at output stage), even with filters identical to Microsoft.DefaultV2.
         project: src/agent-framework-agent-basic-responses
         protocols:
             - protocol: responses

@@ -45,6 +45,18 @@
             "envFile": "${workspaceFolder}/.azure/myfoundryaiagent-dev/.env",
             "console": "integratedTerminal",
             "justMyCode": true
+        },
+        {
+            "name": "5. Web chat (Chainlit, uses the local agent)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "chainlit",
+            "args": ["run", "app.py", "--port", "8001", "--headless"],
+            "cwd": "${workspaceFolder}/src/minjo-web",
+            "python": "${workspaceFolder}/src/minjo-web/.venv/Scripts/python.exe",
+            "env": { "MINJO_AGENT_URL": "http://localhost:8088" },
+            "console": "integratedTerminal",
+            "justMyCode": true
         }
     ]
 }
