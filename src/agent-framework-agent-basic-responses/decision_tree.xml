@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Decision tree for refund dispute cases.
+  Each <decision> calls its <function> elements (MCP tools) to collect
+  evidence, checks its <rule> elements, then follows the matching <branch>
+  to the next decision or to a final outcome.
+
+  Rules are JSON Logic (https://jsonlogic.com). Evidence is read with
+  {"var": "tool_name.field"}. A rule with type="llm" is a yes/no question
+  the model answers from the evidence; the report marks it as model-judged.
+  match="all" (default) needs every rule met; match="any" needs one.
+-->
+<decisionTree id="refund-dispute" title="Refund dispute resolution" start="D1">
+
+  <decision id="D1" question="Was the customer actually charged?">
+    <function name="get_payment_status" />
+    <function name="get_transaction_log" />
+    <rule description="Payment was captured"><![CDATA[
+      {"==": [{"var": "get_payment_status.status"}, "CAPTURED"]}
+    ]]></rule>
+    <branch when="yes" next="D2" />
+    <branch when="no" outcome="Close case: no charge was taken, so there is nothing to refund." />
+  </decision>
+
+  <decision id="D2" question="Was the order delivered to the customer?" match="all">
+    <function name="get_shipment_tracking" />
+    <function name="get_delivery_proof" />
+    <function name="get_customer_messages" />
+    <rule description="Carrier shows the parcel as delivered"><![CDATA[
+      {"==": [{"var": "get_shipment_tracking.delivered"}, true]}
+    ]]></rule>
+    <rule description="Proof of delivery exists"><![CDATA[
+      {"==": [{"var": "get_delivery_proof.proof_available"}, true]}
+    ]]></rule>
+    <branch when="yes" next="D3" />
+    <branch when="no" outcome="Approve full refund: delivery could not be confirmed." />
+  </decision>
+
+  <decision id="D3" question="Is the customer eligible for a return?">
+    <function name="get_order_dates" />
+    <function name="get_return_policy" />
+    <function name="get_customer_profile" />
+    <rule description="Within the return window, or the customer is VIP"><![CDATA[
+      {"or": [
+        {"<=": [{"var": "get_order_dates.days_since_delivery"},
+                {"var": "get_return_policy.return_window_days"}]},
+        {"==": [{"var": "get_customer_profile.vip"}, true]}
+      ]}
+    ]]></rule>
+    <branch when="yes" next="D4" />
+    <branch when="no" outcome="Decline refund: the request is outside the return window." />
+  </decision>
+
+  <decision id="D4" question="Does the customer report the item as damaged?">
+    <function name="get_customer_messages" />
+    <function name="get_delivery_proof" />
+    <rule type="llm" description="Customer's message describes damage">
+      Does the customer's latest message say the item arrived damaged, broken or defective?
+    </rule>
+    <branch when="yes" outcome="Approve full refund without return: the item was reported damaged." />
+    <branch when="no" outcome="Approve return: refund once the item is received back." />
+  </decision>
+
+</decisionTree>

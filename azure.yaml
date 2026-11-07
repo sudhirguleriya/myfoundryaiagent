@@ -20,6 +20,8 @@ services:
         description: A basic Agent Framework agent hosted by Foundry.
         env:
             AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+            CASE_MCP_URL: ${CASE_MCP_URL}
+            CASE_MCP_API_KEY: ${CASE_MCP_API_KEY}
             PYTHONNOUSERSITE: "1"
         host: azure.ai.agent
         kind: hosted
@@ -32,6 +34,9 @@ services:
                 - Responses Protocol
                 - Streaming
         name: agent-framework-agent-basic-responses
+        policies:
+            - type: rai_policy
+              raiPolicyName: /subscriptions/b50c7a02-d7aa-4899-b039-adb60d811948/resourceGroups/rg-myfoundryaiagent-dev/providers/Microsoft.CognitiveServices/accounts/cog-sjwikaf6rlafm/raiPolicies/minjo-guardrail
         project: src/agent-framework-agent-basic-responses
         protocols:
             - protocol: responses

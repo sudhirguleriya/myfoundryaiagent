@@ -1,0 +1,50 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "1. Case engine demo (no Azure)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/agent-framework-agent-basic-responses/run_case_demo.py",
+            "args": ["CASE-1004"],
+            "cwd": "${workspaceFolder}/src/agent-framework-agent-basic-responses",
+            "python": "${workspaceFolder}/src/agent-framework-agent-basic-responses/.venv/Scripts/python.exe",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "2. MCP server over HTTP",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/case-evidence-mcp/server.py",
+            "args": ["--http"],
+            "cwd": "${workspaceFolder}/src/agent-framework-agent-basic-responses",
+            "python": "${workspaceFolder}/src/agent-framework-agent-basic-responses/.venv/Scripts/python.exe",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "3. Case engine demo using HTTP MCP server",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/agent-framework-agent-basic-responses/run_case_demo.py",
+            "args": ["CASE-1004"],
+            "cwd": "${workspaceFolder}/src/agent-framework-agent-basic-responses",
+            "python": "${workspaceFolder}/src/agent-framework-agent-basic-responses/.venv/Scripts/python.exe",
+            "env": { "CASE_MCP_URL": "http://127.0.0.1:8000/mcp" },
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "4. Agent (main.py, needs Azure)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/agent-framework-agent-basic-responses/main.py",
+            "cwd": "${workspaceFolder}/src/agent-framework-agent-basic-responses",
+            "python": "${workspaceFolder}/src/agent-framework-agent-basic-responses/.venv/Scripts/python.exe",
+            "envFile": "${workspaceFolder}/.azure/myfoundryaiagent-dev/.env",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ]
+}
