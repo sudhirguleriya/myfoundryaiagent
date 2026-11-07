@@ -1,0 +1,4 @@
+.azure
+.venv
+.files
+__pycache__

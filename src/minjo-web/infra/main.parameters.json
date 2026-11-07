@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": { "value": "${AZURE_ENV_NAME}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "agentUrl": { "value": "${MINJO_AGENT_URL}" },
+    "foundryAccountName": { "value": "${FOUNDRY_ACCOUNT_NAME}" },
+    "foundryResourceGroup": { "value": "${FOUNDRY_RESOURCE_GROUP}" },
+    "chainlitAuthSecret": { "value": "${CHAINLIT_AUTH_SECRET}" },
+    "oauthClientId": { "value": "${OAUTH_AZURE_AD_CLIENT_ID=}" },
+    "oauthClientSecret": { "value": "${OAUTH_AZURE_AD_CLIENT_SECRET=}" },
+    "webExists": { "value": "${SERVICE_WEB_RESOURCE_EXISTS=false}" }
+  }
+}
