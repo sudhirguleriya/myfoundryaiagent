@@ -1,0 +1,6 @@
+.venv
+.azure
+infra
+__pycache__
+*.pyc
+.env

@@ -1,0 +1,13 @@
+[project]
+name = "case-evidence-mcp"
+version = "0.1.0"
+description = "MCP server that provides case evidence tools for the case resolution agent."
+requires-python = ">=3.13"
+dependencies = [
+    # mcp 2.x renamed FastMCP and changed other APIs; this code targets 1.x
+    "mcp>=1.30,<2",
+    "uvicorn>=0.30",
+]
+
+[tool.uv]
+package = false
