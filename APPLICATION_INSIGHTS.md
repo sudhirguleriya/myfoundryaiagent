@@ -2,6 +2,8 @@
 
 Nov 2, 2026
 
+> **Status (2026-11-07):** this records a setup we built and later deleted. Application Insights isn't part of the current deployment, and the resource names below no longer exist. To add it again after a redeploy, repeat the steps here against the new Foundry account and project. See [IMPLEMENTATION.md](IMPLEMENTATION.md) for the current architecture.
+
 ## Summary
 
 The Minjo agent now sends its traces, logs and errors to Application Insights, using 6 new items and no changes to the agent's code.

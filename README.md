@@ -1,5 +1,7 @@
 # Basic Hosted Agent (Responses Protocol)
 
+> **This repository has grown beyond the sample below.** It's now Minjo, a case resolution agent with an MCP evidence server and a Chainlit web chat. Start with [IMPLEMENTATION.md](IMPLEMENTATION.md) for the architecture and how to deploy it. The rest of this file is Microsoft's original sample README.
+
 A minimal [Agent Framework](https://github.com/microsoft/agent-framework) agent hosted on Microsoft Foundry using the **Responses protocol**. This sample demonstrates basic request/response interaction and multi-turn conversations.
 
 ## How it works
