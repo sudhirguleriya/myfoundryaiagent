@@ -62,6 +62,15 @@ azd deploy
 
 After changing `server.py`, run `azd deploy` from `src\case-evidence-mcp`. To delete everything in this project, run `azd down --purge` from the same folder.
 
+**Redeploying after `azd down`:** the azd environment still says the container app exists, so reset that flag first. Otherwise the first provision looks for an image in an app that's gone:
+
+```powershell
+azd env set SERVICE_MCP_RESOURCE_EXISTS false
+azd up
+```
+
+The order for all three projects is in [IMPLEMENTATION.md](../../IMPLEMENTATION.md#redeploy-from-scratch).
+
 ## Testing
 
 ```powershell

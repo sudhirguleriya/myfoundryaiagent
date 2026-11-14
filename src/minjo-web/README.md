@@ -26,13 +26,22 @@ Browser ──"Sign in with Microsoft"──► Chainlit app (Container App)
 
 ## How a message flows
 
-1. `on_message` sends the text to `client.responses.create(..., stream=True)`, passing the previous reply's ID so Minjo keeps the conversation.
-2. For each streamed event:
-   - a `function_call` item → a new tool step showing the arguments
-   - a `function_call_output` item → the tool's result, shown inside that step
-   - `response.output_text.delta` → appended to the answer as it arrives
-   - `response.completed` → its ID is saved for the next turn
-3. Content-filter blocks (HTTP 400 `content_filter`) are shown as a polite message.
+1. `on_message` immediately shows a status line, "⏳ Minjo is thinking…".
+2. It sends the text to `client.responses.create(..., stream=True)`, passing the previous reply's ID so Minjo keeps the conversation.
+3. For each streamed event:
+
+   | Event | What the page shows |
+   |---|---|
+   | `function_call` item added | A new tool step with a spinner. The status changes to "⏳ Running `<tool>`…". |
+   | `function_call` item done | The tool's arguments in the step |
+   | `function_call_output` item done | The step's spinner stops, and the status changes to "⏳ Writing the reply…". The result is shown only if `SHOW_TOOL_OUTPUT=true`. |
+   | `response.output_text.delta` | The status line is removed, and the reply streams in below the steps |
+   | `response.completed` | Its ID is saved for the next turn |
+   | `response.failed` or `error` with `content_filter` | "Minjo's reply was blocked by the content safety policy" |
+
+4. HTTP errors are shown as a short message. A half-streamed reply that's then blocked is removed.
+
+Tool results are hidden by default because Foundry's output guardrail checks Minjo's reply, but not tool results in the stream. Showing raw results would bypass the PII filters.
 
 ## Authentication
 
@@ -72,12 +81,29 @@ To use the deployed Minjo from your machine instead, set `MINJO_AGENT_URL` to th
 
 ## Deploy
 
+Deploy the MCP server and the agent first. The full order is in [IMPLEMENTATION.md](../../IMPLEMENTATION.md#redeploy-from-scratch). Then:
+
 ```powershell
 cd src\minjo-web
-azd up
+azd env set MINJO_AGENT_URL <agent .../endpoint/protocols/openai URL>
+azd env set FOUNDRY_ACCOUNT_NAME <Foundry account>
+azd env set FOUNDRY_RESOURCE_GROUP <its resource group>
+azd env set SERVICE_WEB_RESOURCE_EXISTS false   # only after the app was deleted
+azd provision                                   # creates the web URL
+..\..\scripts\setup-web-signin.ps1              # app registration, redirect URI, client secret
+azd up                                          # applies sign-in, deploys the app
 ```
 
-The azd environment holds `MINJO_AGENT_URL`, `FOUNDRY_ACCOUNT_NAME`, `FOUNDRY_RESOURCE_GROUP`, `CHAINLIT_AUTH_SECRET` and the `OAUTH_AZURE_AD_*` sign-in values. The app registration's redirect URI must be `<WEB_URL>/auth/oauth/azure-ad/callback` (`azd env get-value WEB_REDIRECT_URI`).
+| azd env value | Set by |
+|---|---|
+| `MINJO_AGENT_URL`, `FOUNDRY_ACCOUNT_NAME`, `FOUNDRY_RESOURCE_GROUP` | You, from the agent project |
+| `CHAINLIT_AUTH_SECRET` | You, once: a random value that signs sign-in tokens |
+| `OAUTH_AZURE_AD_CLIENT_ID`, `OAUTH_AZURE_AD_CLIENT_SECRET` | `setup-web-signin.ps1` |
+| `WEB_URL`, `WEB_REDIRECT_URI`, `AZURE_CONTAINER_REGISTRY_ENDPOINT` | `azd provision` (Bicep outputs) |
+
+After changing `app.py` only, `azd deploy` is enough.
+
+**Permissions:** `azd provision` assigns the Foundry User role on the Foundry account, in a different resource group, so it needs Owner (or User Access Administrator) rights there.
 
 ## Things to know
 

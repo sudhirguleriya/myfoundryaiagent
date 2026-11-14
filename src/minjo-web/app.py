@@ -22,6 +22,7 @@ from typing import Any
 
 import chainlit as cl
 from azure.identity.aio import DefaultAzureCredential, get_bearer_token_provider
+from chainlit.utils import utc_now
 from openai import APIStatusError, AsyncOpenAI
 
 logging.basicConfig(level=logging.INFO)
@@ -95,6 +96,15 @@ async def on_message(message: cl.Message) -> None:
     previous_id = cl.user_session.get("previous_response_id")
     kwargs: dict[str, Any] = {"previous_response_id": previous_id} if previous_id else {}
 
+    # Shown straight away, updated while Minjo works, removed when the reply starts
+    status: cl.Message | None = cl.Message(content="⏳ Minjo is thinking…")
+    await status.send()
+
+    async def set_status(text: str) -> None:
+        if status is not None:
+            status.content = text
+            await status.update()
+
     # Created on the first text token, so it appears below the tool steps
     answer: cl.Message | None = None
     error_text: str | None = None
@@ -103,21 +113,33 @@ async def on_message(message: cl.Message) -> None:
     try:
         stream = await client.responses.create(input=message.content, stream=True, **kwargs)
         async for event in stream:
-            if event.type == "response.output_item.done" and event.item.type == "function_call":
-                # Minjo called a tool: show it as a step with its arguments
+            if event.type == "response.output_item.added" and event.item.type == "function_call":
+                # Minjo started a tool call: show the step right away, with a spinner
                 step = cl.Step(name=event.item.name, type="tool")
-                step.input = tool_input(event.item.arguments)
-                step.language = "json"
+                step.start = utc_now()  # start without end = running
                 await step.send()
                 steps[event.item.call_id] = step
+                await set_status(f"⏳ Running {event.item.name}…")
+            elif event.type == "response.output_item.done" and event.item.type == "function_call":
+                step = steps.get(event.item.call_id)
+                if step:
+                    step.input = tool_input(event.item.arguments)
+                    step.language = "json"
+                    await step.update()
             elif event.type == "response.output_item.done" and event.item.type == "function_call_output":
                 step = steps.get(event.item.call_id)
                 if step:
                     step.output = str(event.item.output) if SHOW_TOOL_OUTPUT else "(tool result hidden)"
                     step.language = "markdown"
+                    step.end = utc_now()  # stops the spinner
                     await step.update()
+                await set_status("⏳ Writing the reply…")
             elif event.type == "response.output_text.delta":
                 if answer is None:
+                    # The reply is arriving: the status line is no longer needed
+                    if status is not None:
+                        await status.remove()
+                        status = None
                     answer = cl.Message(content="")
                 await answer.stream_token(event.delta)
             elif event.type == "response.completed":
@@ -136,6 +158,13 @@ async def on_message(message: cl.Message) -> None:
             error_text = "That message was blocked by the content safety policy. Please rephrase it."
         else:
             error_text = f"Sorry, the agent returned an error (HTTP {e.status_code}). Please try again."
+
+    if status is not None:
+        await status.remove()
+    for step in steps.values():
+        if step.end is None:  # a tool that never reported back: stop its spinner
+            step.end = utc_now()
+            await step.update()
 
     if error_text:
         # Don't leave a half-streamed reply that the policy then blocked

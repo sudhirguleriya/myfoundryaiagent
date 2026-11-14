@@ -4,6 +4,10 @@ This page shows, in order, how a message like "Please resolve case CASE-1004" mo
 
 For a line-by-line explanation of the code, see [CASE_RESOLUTION_AGENT.md](CASE_RESOLUTION_AGENT.md).
 
+In Azure, two things differ from the diagrams below:
+- The message usually comes from the **web chat** (`src/minjo-web`), which calls Minjo's Responses endpoint for the signed-in user.
+- The **MCP server** runs on Azure Container Apps, so the engine connects to it over HTTPS with an API key instead of starting it locally. See [IMPLEMENTATION.md](IMPLEMENTATION.md) for the full architecture.
+
 ## 1. The whole request, end to end
 
 The model is called twice for a normal case: once to choose the tool, and once to write the reply. For a case that reaches a model-judged rule, such as D4, the judge agent makes one more model call.
