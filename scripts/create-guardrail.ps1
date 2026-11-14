@@ -9,15 +9,20 @@
 # `policies: - type: rai_policy` block in azure.yaml made Foundry block every reply.
 
 $ErrorActionPreference = 'Stop'
-$sub = azd env get-value AZURE_SUBSCRIPTION_ID 2>$null
-$rg = azd env get-value AZURE_RESOURCE_GROUP 2>$null
-$account = azd env get-value AZURE_AI_ACCOUNT_NAME 2>$null
-$deployment = azd env get-value AZURE_AI_MODEL_DEPLOYMENT_NAME 2>$null
+# azd writes notices such as "Update available" to stderr. In Windows PowerShell 5.1 with
+# ErrorActionPreference Stop, that makes even `azd ... 2>$null` fail, so azd runs through these helpers.
+$env:AZD_SKIP_UPDATE_CHECK = 'true'
+function Invoke-Azd { $ErrorActionPreference = 'Continue'; & azd @args 2>$null }
+function Invoke-AzdText { $ErrorActionPreference = 'Continue'; (& azd @args 2>&1 | ForEach-Object { "$_" }) -join "`n" }
+$sub = Invoke-Azd env get-value AZURE_SUBSCRIPTION_ID
+$rg = Invoke-Azd env get-value AZURE_RESOURCE_GROUP
+$account = Invoke-Azd env get-value AZURE_AI_ACCOUNT_NAME
+$deployment = Invoke-Azd env get-value AZURE_AI_MODEL_DEPLOYMENT_NAME
 if (-not $sub -or -not $rg -or -not $account -or -not $deployment) {
     throw 'Run this from the repo root after azd provision (needs AZURE_SUBSCRIPTION_ID, AZURE_RESOURCE_GROUP, AZURE_AI_ACCOUNT_NAME, AZURE_AI_MODEL_DEPLOYMENT_NAME).'
 }
 
-$token = (azd auth token --scope https://management.azure.com/.default --output json 2>$null | ConvertFrom-Json).token
+$token = (Invoke-Azd auth token --scope https://management.azure.com/.default --output json | ConvertFrom-Json).token
 $headers = @{ Authorization = "Bearer $token"; 'Content-Type' = 'application/json' }
 $accountUrl = "https://management.azure.com/subscriptions/$sub/resourceGroups/$rg/providers/Microsoft.CognitiveServices/accounts/$account"
 
@@ -64,3 +69,10 @@ $depBody = @{
 } | ConvertTo-Json -Depth 6
 $updated = Invoke-RestMethod -Method Put -Headers $headers -Uri $depUrl -Body $depBody
 "Deployment $deployment now uses: $($updated.properties.raiPolicyName)"
+
+# 4. Record the account name, so it's never provisioned again after this deployment is deleted
+$usedFile = Join-Path $PSScriptRoot 'used-foundry-accounts.txt'
+if (-not ((Get-Content $usedFile) -contains $account)) {
+    Add-Content -Path $usedFile -Value $account
+    "Recorded $account in scripts/used-foundry-accounts.txt (commit this file)"
+}

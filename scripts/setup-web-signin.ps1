@@ -9,11 +9,16 @@
 # azd env yet. It expires after 6 months.
 
 $ErrorActionPreference = 'Stop'
-$envName = azd env get-value AZURE_ENV_NAME 2>$null
-$redirect = azd env get-value WEB_REDIRECT_URI 2>$null
+# azd writes notices such as "Update available" to stderr. In Windows PowerShell 5.1 with
+# ErrorActionPreference Stop, that makes even `azd ... 2>$null` fail, so azd runs through these helpers.
+$env:AZD_SKIP_UPDATE_CHECK = 'true'
+function Invoke-Azd { $ErrorActionPreference = 'Continue'; & azd @args 2>$null }
+function Invoke-AzdText { $ErrorActionPreference = 'Continue'; (& azd @args 2>&1 | ForEach-Object { "$_" }) -join "`n" }
+$envName = Invoke-Azd env get-value AZURE_ENV_NAME
+$redirect = Invoke-Azd env get-value WEB_REDIRECT_URI
 if (-not $redirect -or $redirect -like 'ERROR*') { throw 'WEB_REDIRECT_URI is not set. Run this from src\minjo-web after azd provision.' }
 
-$graph = (azd auth token --scope https://graph.microsoft.com/.default --output json 2>$null | ConvertFrom-Json).token
+$graph = (Invoke-Azd auth token --scope https://graph.microsoft.com/.default --output json | ConvertFrom-Json).token
 $headers = @{ Authorization = "Bearer $graph"; 'Content-Type' = 'application/json' }
 $name = "Minjo web chat ($envName)"
 
@@ -40,13 +45,13 @@ if ($app) {
 Invoke-RestMethod -Method Patch -Headers $headers -Uri "https://graph.microsoft.com/v1.0/applications/$($app.id)" -Body (@{ web = @{ redirectUris = @($redirect) } } | ConvertTo-Json -Depth 4) | Out-Null
 "Redirect URI: $redirect"
 
-azd env set OAUTH_AZURE_AD_CLIENT_ID $app.appId 2>$null | Out-Null
-$existingSecret = azd env get-value OAUTH_AZURE_AD_CLIENT_SECRET 2>$null
+Invoke-Azd env set OAUTH_AZURE_AD_CLIENT_ID $app.appId | Out-Null
+$existingSecret = Invoke-Azd env get-value OAUTH_AZURE_AD_CLIENT_SECRET
 # A secret stored for an app registration that was since deleted is useless, so a new app always gets a new secret
 if ($createdApp -or -not $existingSecret -or $existingSecret -like 'ERROR*') {
     $pw = @{ passwordCredential = @{ displayName = 'chainlit'; endDateTime = (Get-Date).AddMonths(6).ToUniversalTime().ToString('o') } } | ConvertTo-Json
     $secret = Invoke-RestMethod -Method Post -Headers $headers -Uri "https://graph.microsoft.com/v1.0/applications/$($app.id)/addPassword" -Body $pw
-    azd env set OAUTH_AZURE_AD_CLIENT_SECRET $secret.secretText 2>$null | Out-Null
+    Invoke-Azd env set OAUTH_AZURE_AD_CLIENT_SECRET $secret.secretText | Out-Null
     "New client secret stored in the azd env (expires $($secret.endDateTime))"
 } else {
     'Client secret already in the azd env; not creating a new one'

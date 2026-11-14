@@ -1,0 +1,12 @@
+# Foundry (Azure AI Services) account names this project has used.
+# NEVER provision an account with one of these names again: Foundry keeps agent state
+# for a deleted account, and a re-created account with the same name gets broken agent
+# endpoints (409 "project workspace identity changed", 404 "Subdomain does not map to a
+# resource", 500 "session_creation_failed").
+# scripts/create-guardrail.ps1 appends the current account after each provision.
+# scripts/prepare-foundry-provision.ps1 refuses to continue if the planned name is listed.
+cog-4rtmsmfobl2rk
+cog-z4spyirmrh6jg
+cog-sjwikaf6rlafm
+cog-7ghpydus52wke
+cog-dtlaxflxirmd4
